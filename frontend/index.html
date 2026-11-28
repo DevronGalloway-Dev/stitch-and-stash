@@ -4,23 +4,57 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Stitch & Stash — Crochet Companion</title>
+  <meta name="theme-color" content="#fdf8f5" />
+  <title>Stitch & Stash — Crochet Row Counter & Yarn Stash</title>
 </head>
 <body>
-  <header>
-    <h1>🧶 Stitch & Stash</h1>
-    <p>Row Counter, Project Notes & Yarn Inventory</p>
+  <header class="app-header">
+    <h1>🧶 Stitch &amp; Stash</h1>
+    <p class="subtitle">Row Counter • Yarn &amp; Dye-Lot Stash • US/UK Stitch Guide</p>
   </header>
 
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="projects">Projects & Rows</button>
-    <button class="tab-btn" data-tab="yarn">Yarn Stash</button>
-    <button class="tab-btn" data-tab="guide">Hook & Term Guide</button>
+  <!-- Commercial Utility Toolbar: Wake Lock, Pro Unlock & Backup/Restore -->
+  <div class="utility-bar" style="display:grid; grid-template-columns:1fr 1fr; gap:0.45rem; margin-bottom:0.85rem;">
+    <button type="button" id="wake-lock-btn" class="btn-secondary">☀️ Keep Screen Awake: OFF</button>
+    <button type="button" id="open-pro-btn" class="btn-primary">✨ Unlock Pro ($4.99)</button>
+    <button type="button" id="export-stash-btn">⬇ Backup Stash</button>
+    <label for="import-stash-input" style="margin:0;">
+      <span style="display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:12px; border:1.5px solid var(--border-color); background:var(--bg-soft); color:var(--text-main); font-weight:700; font-size:0.95rem; cursor:pointer;">⬆ Restore Backup</span>
+      <input type="file" id="import-stash-input" accept=".json" style="display:none;" />
+    </label>
+  </div>
+
+  <!-- Sticky Thumb Navigation -->
+  <nav class="tab-bar" id="main-nav">
+    <button type="button" class="tab-btn active" data-tab="projects">🧵 Projects</button>
+    <button type="button" class="tab-btn" data-tab="yarn">🧶 Yarn Stash</button>
+    <button type="button" class="tab-btn" data-tab="guide">📖 US/UK Guide</button>
   </nav>
 
-  <main id="app-view"></main>
+  <!-- View Containers -->
+  <main id="app-content">
+    <section id="projects-view" class="view-section"></section>
+    <section id="yarn-view" class="view-section hidden"></section>
+    <section id="guide-view" class="view-section hidden"></section>
+  </main>
 
-  <div id="toast" class="toast"></div>
+  <!-- Pro Unlock Modal -->
+  <div id="pro-modal" class="card hidden" style="position:fixed; inset:1rem; z-index:100; max-width:480px; margin:auto; height:fit-content; border:2px solid var(--accent-primary); box-shadow:0 12px 40px rgba(0,0,0,0.35);">
+    <h2>✨ Stitch &amp; Stash Pro</h2>
+    <p style="color:var(--text-muted); font-size:0.92rem;">
+      Free version includes up to <strong>2 active projects</strong> and <strong>5 yarn stash entries</strong>. Upgrade once for lifetime unlimited projects, unlimited dye-lot tracking, and priority updates.
+    </p>
+    <a id="buy-pro-link" href="https://gumroad.com" target="_blank" class="btn-primary" style="display:block; text-align:center; text-decoration:none; padding:0.85rem; border-radius:12px; font-weight:700; margin-bottom:0.75rem;">
+      Get Lifetime Pro Key — $4.99 ↗
+    </a>
+    <div style="display:flex; gap:0.45rem;">
+      <input type="text" id="pro-code-input" placeholder="Paste license key (e.g. STITCH-PRO)" />
+      <button type="button" id="activate-pro-btn" class="btn-secondary">Activate</button>
+    </div>
+    <p id="pro-feedback" style="font-size:0.85rem; margin:0.5rem 0 0;"></p>
+    <button type="button" id="close-pro-btn" style="width:100%; margin-top:0.75rem;">Close</button>
+  </div>
+
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

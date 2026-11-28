@@ -1,166 +1,273 @@
 import "./styles/theme.css";
-import type { CrochetProject, YarnSkein } from "./types/crochet";
 import {
-  fetchProjects,
-  createProject,
-  updateProjectCounters,
-  deleteProject,
-  fetchYarn,
   addYarn,
   adjustSkeins,
+  createProject,
+  deleteProject,
   deleteYarn,
+  fetchProjects,
+  fetchYarn,
+  updateProjectCounters,
 } from "./api/crochetApi";
+import type { CrochetProject, YarnSkein } from "./types/crochet";
+import {
+  downloadStashBackup,
+  FREE_PROJECT_LIMIT,
+  FREE_YARN_LIMIT,
+  isProUnlocked,
+  restoreStashBackup,
+  toggleScreenWakeLock,
+  unlockProWithCode,
+} from "./utils/appFeatures";
+import { renderGuideTab } from "./views/guideView";
 import { renderProjectsTab } from "./views/projectsView";
 import { renderYarnTab } from "./views/yarnView";
-import { renderGuideTab } from "./views/guideView";
 
-type TabName = "projects" | "yarn" | "guide";
+let projectsState: CrochetProject[] = [];
+let yarnState: YarnSkein[] = [];
+let activeTab: "projects" | "yarn" | "guide" = "projects";
 
-let activeTab: TabName = "projects";
-let projects: CrochetProject[] = [];
-let yarnStash: YarnSkein[] = [];
-
-const appView = document.getElementById("app-view") as HTMLElement;
-const toastEl = document.getElementById("toast") as HTMLDivElement;
-
-function showToast(msg: string) {
-  toastEl.textContent = msg;
-  toastEl.style.display = "block";
-  setTimeout(() => {
-    toastEl.style.display = "none";
-  }, 2200);
+function openProModal(): void {
+  document.querySelector<HTMLDivElement>("#pro-modal")?.classList.remove("hidden");
 }
 
-function hapticTap() {
-  if ("vibrate" in navigator) navigator.vibrate(25);
-}
+function renderActiveView(): void {
+  const projectsEl = document.querySelector<HTMLElement>("#projects-view");
+  const yarnEl = document.querySelector<HTMLElement>("#yarn-view");
+  const guideEl = document.querySelector<HTMLElement>("#guide-view");
 
-function renderActiveView() {
-  if (activeTab === "projects") {
-    appView.innerHTML = renderProjectsTab(projects);
-  } else if (activeTab === "yarn") {
-    appView.innerHTML = renderYarnTab(yarnStash);
-  } else {
-    appView.innerHTML = renderGuideTab();
+  projectsEl?.classList.toggle("hidden", activeTab !== "projects");
+  yarnEl?.classList.toggle("hidden", activeTab !== "yarn");
+  guideEl?.classList.toggle("hidden", activeTab !== "guide");
+
+  if (activeTab === "projects" && projectsEl) {
+    projectsEl.innerHTML = renderProjectsTab(projectsState);
+    bindProjectsEvents(projectsEl);
+  } else if (activeTab === "yarn" && yarnEl) {
+    yarnEl.innerHTML = renderYarnTab(yarnState);
+    bindYarnEvents(yarnEl);
+  } else if (activeTab === "guide" && guideEl) {
+    guideEl.innerHTML = renderGuideTab();
   }
 }
 
-async function refreshAllData() {
-  try {
-    [projects, yarnStash] = await Promise.all([fetchProjects(), fetchYarn()]);
-    renderActiveView();
-  } catch (err: any) {
-    showToast(err.message || "Could not connect to backend");
-  }
-}
+function bindProjectsEvents(container: HTMLElement): void {
+  const form = container.querySelector<HTMLFormElement>("#new-project-form");
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-// Tab Navigation
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    activeTab = (btn.getAttribute("data-tab") as TabName) || "projects";
+    if (!isProUnlocked() && projectsState.length >= FREE_PROJECT_LIMIT) {
+      openProModal();
+      return;
+    }
+
+    const name = container.querySelector<HTMLInputElement>("#proj-name")?.value.trim() || "";
+    const hookSize = container.querySelector<HTMLInputElement>("#proj-hook")?.value.trim() || "";
+    const targetRows = Number(container.querySelector<HTMLInputElement>("#proj-target")?.value || 0);
+    const yarnDetails = container.querySelector<HTMLInputElement>("#proj-yarn")?.value.trim() || "";
+    const patternUrl = container.querySelector<HTMLInputElement>("#proj-url")?.value.trim() || "";
+    const pauseNote = container.querySelector<HTMLInputElement>("#proj-note")?.value.trim() || "";
+
+    if (!name) return;
+    const created = await createProject({
+      name,
+      hookSize,
+      yarnDetails,
+      patternUrl,
+      targetRows,
+      pauseNote,
+    });
+    projectsState = [created, ...projectsState];
     renderActiveView();
   });
-});
 
-// Delegated Form Submissions inside #app-view
-appView.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const form = e.target as HTMLFormElement;
+  container.querySelectorAll<HTMLButtonElement>("[data-action]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      const proj = projectsState.find((p) => p.id === id);
+      if (!proj || !id) return;
 
-  if (form.id === "new-project-form") {
-    await createProject({
-      name: (document.getElementById("proj-name") as HTMLInputElement).value,
-      hookSize: (document.getElementById("proj-hook") as HTMLInputElement).value,
-      yarnDetails: (document.getElementById("proj-yarn") as HTMLInputElement).value,
-      patternUrl: (document.getElementById("proj-url") as HTMLInputElement).value,
-      targetRows: parseInt((document.getElementById("proj-target") as HTMLInputElement).value || "0", 10),
-      pauseNote: (document.getElementById("proj-note") as HTMLInputElement).value,
+      let nextRow = proj.currentRow;
+      let nextRep = proj.repeatCount;
+
+      if (action === "row-plus") nextRow += 1;
+      if (action === "row-minus") nextRow = Math.max(0, nextRow - 1);
+      if (action === "rep-plus") nextRep += 1;
+      if (action === "rep-reset") nextRep = 0;
+
+      const updated = await updateProjectCounters(id, {
+        currentRow: nextRow,
+        repeatCount: nextRep,
+        pauseNote: proj.pauseNote || "",
+        status: proj.status || "IN_PROGRESS",
+      });
+      projectsState = projectsState.map((p) => (p.id === id ? updated : p));
+      renderActiveView();
     });
-    showToast("Project added!");
-    await refreshAllData();
-  }
+  });
 
-  if (form.id === "new-yarn-form") {
-    await addYarn({
-      brand: (document.getElementById("yarn-brand") as HTMLInputElement).value,
-      colorName: (document.getElementById("yarn-color") as HTMLInputElement).value,
-      weightCategory: (document.getElementById("yarn-weight") as HTMLSelectElement).value,
-      dyeLot: (document.getElementById("yarn-lot") as HTMLInputElement).value,
-      skeinsOwned: parseInt((document.getElementById("yarn-skeins") as HTMLInputElement).value || "1", 10),
-      yardsPerSkein: parseInt((document.getElementById("yarn-yards") as HTMLInputElement).value || "0", 10),
+  container.querySelectorAll<HTMLButtonElement>(".save-note-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      const proj = projectsState.find((p) => p.id === id);
+      if (!proj || !id) return;
+
+      const noteInput = container.querySelector<HTMLInputElement>(`.note-input[data-id="${id}"]`);
+      const nextNote = noteInput?.value.trim() || "";
+
+      const updated = await updateProjectCounters(id, {
+        currentRow: proj.currentRow,
+        repeatCount: proj.repeatCount,
+        pauseNote: nextNote,
+        status: proj.status || "IN_PROGRESS",
+      });
+      projectsState = projectsState.map((p) => (p.id === id ? updated : p));
+      btn.textContent = "Saved!";
+      setTimeout(() => {
+        btn.textContent = "Save";
+      }, 1000);
     });
-    showToast("Added to yarn stash!");
-    await refreshAllData();
-  }
-});
+  });
 
-// Delegated Button Clicks inside #app-view
-appView.addEventListener("click", async (e) => {
-  const target = e.target as HTMLElement;
-  const id = target.getAttribute("data-id");
-  const action = target.getAttribute("data-action");
-  if (!id) return;
-
-  // Delete Project
-  if (target.classList.contains("del-proj-btn")) {
-    if (!confirm("Delete this project?")) return;
-    await deleteProject(id);
-    await refreshAllData();
-    return;
-  }
-
-  // Save Pause Note
-  if (target.classList.contains("save-note-btn")) {
-    const proj = projects.find((p) => p.id === id);
-    const input = document.querySelector(`.note-input[data-id="${id}"]`) as HTMLInputElement;
-    if (!proj || !input) return;
-    await updateProjectCounters(id, {
-      currentRow: proj.currentRow,
-      repeatCount: proj.repeatCount,
-      pauseNote: input.value,
-      status: proj.status,
+  container.querySelectorAll<HTMLButtonElement>(".del-proj-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      if (!id) return;
+      await deleteProject(id);
+      projectsState = projectsState.filter((p) => p.id !== id);
+      renderActiveView();
     });
-    showToast("Pause note saved!");
-    await refreshAllData();
-    return;
-  }
+  });
+}
 
-  // Row & Repeat Counter Taps
-  if (action) {
-    const proj = projects.find((p) => p.id === id);
-    if (!proj) return;
+function bindYarnEvents(container: HTMLElement): void {
+  const form = container.querySelector<HTMLFormElement>("#new-yarn-form");
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-    hapticTap();
-    if (action === "row-plus") proj.currentRow += 1;
-    if (action === "row-minus") proj.currentRow = Math.max(0, proj.currentRow - 1);
-    if (action === "rep-plus") proj.repeatCount += 1;
-    if (action === "rep-reset") proj.repeatCount = 0;
+    if (!isProUnlocked() && yarnState.length >= FREE_YARN_LIMIT) {
+      openProModal();
+      return;
+    }
 
+    const brand = container.querySelector<HTMLInputElement>("#yarn-brand")?.value.trim() || "";
+    const colorName = container.querySelector<HTMLInputElement>("#yarn-color")?.value.trim() || "";
+    const weightCategory = container.querySelector<HTMLSelectElement>("#yarn-weight")?.value || "4 - Worsted";
+    const dyeLot = container.querySelector<HTMLInputElement>("#yarn-lot")?.value.trim() || "";
+    const skeinsOwned = Number(container.querySelector<HTMLInputElement>("#yarn-skeins")?.value || 1);
+    const yardsPerSkein = Number(container.querySelector<HTMLInputElement>("#yarn-yards")?.value || 0);
+
+    if (!brand || !colorName) return;
+    const created = await addYarn({
+      brand,
+      colorName,
+      weightCategory,
+      dyeLot,
+      skeinsOwned,
+      yardsPerSkein,
+    });
+    yarnState = [created, ...yarnState];
     renderActiveView();
-    await updateProjectCounters(id, {
-      currentRow: proj.currentRow,
-      repeatCount: proj.repeatCount,
-      pauseNote: proj.pauseNote,
-      status: proj.status,
+  });
+
+  container.querySelectorAll<HTMLButtonElement>(".yarn-adj").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      const delta = Number(btn.dataset.delta || 0);
+      if (!id) return;
+
+      const updated = await adjustSkeins(id, delta);
+      yarnState = yarnState.map((y) => (y.id === id ? updated : y));
+      renderActiveView();
     });
-    return;
+  });
+
+  container.querySelectorAll<HTMLButtonElement>(".yarn-del").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      if (!id) return;
+      await deleteYarn(id);
+      yarnState = yarnState.filter((y) => y.id !== id);
+      renderActiveView();
+    });
+  });
+}
+
+function initNavigationAndToolbar(): void {
+  const tabs = document.querySelectorAll<HTMLButtonElement>(".tab-btn");
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const next = (tab.dataset.tab as "projects" | "yarn" | "guide") || "projects";
+      activeTab = next;
+      tabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      renderActiveView();
+    });
+  });
+
+  const wakeBtn = document.querySelector<HTMLButtonElement>("#wake-lock-btn");
+  const openProBtn = document.querySelector<HTMLButtonElement>("#open-pro-btn");
+  const exportBtn = document.querySelector<HTMLButtonElement>("#export-stash-btn");
+  const importInput = document.querySelector<HTMLInputElement>("#import-stash-input");
+
+  const proModal = document.querySelector<HTMLDivElement>("#pro-modal");
+  const closeProBtn = document.querySelector<HTMLButtonElement>("#close-pro-btn");
+  const activateProBtn = document.querySelector<HTMLButtonElement>("#activate-pro-btn");
+  const proCodeInput = document.querySelector<HTMLInputElement>("#pro-code-input");
+  const proFeedback = document.querySelector<HTMLParagraphElement>("#pro-feedback");
+
+  if (isProUnlocked() && openProBtn) {
+    openProBtn.textContent = "👑 Pro Unlocked";
   }
 
-  // Yarn Skein Adjustments
-  if (target.classList.contains("yarn-adj")) {
-    const delta = parseInt(target.getAttribute("data-delta") || "0", 10);
-    hapticTap();
-    await adjustSkeins(id, delta);
-    await refreshAllData();
-    return;
-  }
+  wakeBtn?.addEventListener("click", async () => {
+    try {
+      const active = await toggleScreenWakeLock();
+      wakeBtn.textContent = active
+        ? "☀️ Keep Screen Awake: ON"
+        : "☀️ Keep Screen Awake: OFF";
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not toggle Wake Lock.");
+    }
+  });
 
-  if (target.classList.contains("yarn-del")) {
-    await deleteYarn(id);
-    await refreshAllData();
-  }
-});
+  exportBtn?.addEventListener("click", () => downloadStashBackup());
 
-refreshAllData();
+  importInput?.addEventListener("change", async () => {
+    const file = importInput.files?.[0];
+    if (!file) return;
+    try {
+      await restoreStashBackup(file);
+      alert("Backup restored! Reloading your projects and yarn stash...");
+      window.location.reload();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to restore backup.");
+    }
+  });
+
+  openProBtn?.addEventListener("click", openProModal);
+  closeProBtn?.addEventListener("click", () => proModal?.classList.add("hidden"));
+
+  activateProBtn?.addEventListener("click", () => {
+    if (!proCodeInput || !proFeedback) return;
+    if (unlockProWithCode(proCodeInput.value)) {
+      proFeedback.style.color = "#5c7a6b";
+      proFeedback.textContent = "✅ Pro unlocked! Enjoy unlimited projects & yarn.";
+      if (openProBtn) openProBtn.textContent = "👑 Pro Unlocked";
+      setTimeout(() => proModal?.classList.add("hidden"), 1000);
+    } else {
+      proFeedback.style.color = "#c94a4a";
+      proFeedback.textContent = "❌ Invalid license key.";
+    }
+  });
+}
+
+async function bootstrap(): Promise<void> {
+  initNavigationAndToolbar();
+  [projectsState, yarnState] = await Promise.all([fetchProjects(), fetchYarn()]);
+  renderActiveView();
+}
+
+bootstrap();
+
