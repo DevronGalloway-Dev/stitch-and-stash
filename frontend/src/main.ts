@@ -28,7 +28,17 @@ let yarnState: YarnSkein[] = [];
 let activeTab: "projects" | "yarn" | "guide" = "projects";
 
 function openProModal(): void {
-  document.querySelector<HTMLDivElement>("#pro-modal")?.classList.remove("hidden");
+  const modal = document.querySelector<HTMLDivElement>("#pro-modal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  modal.style.display = "block";
+}
+
+function closeProModal(): void {
+  const modal = document.querySelector<HTMLDivElement>("#pro-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.style.display = "none";
 }
 
 function renderActiveView(): void {
@@ -195,6 +205,8 @@ function bindYarnEvents(container: HTMLElement): void {
 }
 
 function initNavigationAndToolbar(): void {
+  closeProModal();
+
   const tabs = document.querySelectorAll<HTMLButtonElement>(".tab-btn");
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -211,7 +223,6 @@ function initNavigationAndToolbar(): void {
   const exportBtn = document.querySelector<HTMLButtonElement>("#export-stash-btn");
   const importInput = document.querySelector<HTMLInputElement>("#import-stash-input");
 
-  const proModal = document.querySelector<HTMLDivElement>("#pro-modal");
   const closeProBtn = document.querySelector<HTMLButtonElement>("#close-pro-btn");
   const activateProBtn = document.querySelector<HTMLButtonElement>("#activate-pro-btn");
   const proCodeInput = document.querySelector<HTMLInputElement>("#pro-code-input");
@@ -247,15 +258,18 @@ function initNavigationAndToolbar(): void {
   });
 
   openProBtn?.addEventListener("click", openProModal);
-  closeProBtn?.addEventListener("click", () => proModal?.classList.add("hidden"));
+  closeProBtn?.addEventListener("click", closeProModal);
 
-  activateProBtn?.addEventListener("click", () => {
+  activateProBtn?.addEventListener("click", async () => {
     if (!proCodeInput || !proFeedback) return;
-    if (unlockProWithCode(proCodeInput.value)) {
+    proFeedback.style.color = "#786860";
+    proFeedback.textContent = "Verifying license key...";
+
+    if (await unlockProWithCode(proCodeInput.value)) {
       proFeedback.style.color = "#5c7a6b";
       proFeedback.textContent = "✅ Pro unlocked! Enjoy unlimited projects & yarn.";
       if (openProBtn) openProBtn.textContent = "👑 Pro Unlocked";
-      setTimeout(() => proModal?.classList.add("hidden"), 1000);
+      setTimeout(() => closeProModal(), 900);
     } else {
       proFeedback.style.color = "#c94a4a";
       proFeedback.textContent = "❌ Invalid license key.";
@@ -265,9 +279,8 @@ function initNavigationAndToolbar(): void {
 
 async function bootstrap(): Promise<void> {
   initNavigationAndToolbar();
-  [projectsState, yarnState] = await Promise.all([fetchProjects(), fetchYarn()]);
-  renderActiveView();
+
+[projectsState, yarnState] = await Promise.all([fetchProjects(), fetchYarn()]);
+renderActiveView();
 }
-
 bootstrap();
-

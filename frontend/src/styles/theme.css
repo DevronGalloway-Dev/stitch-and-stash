@@ -1,131 +1,374 @@
+/* ==========================================================================
+   STITCH & STASH — MOBILE-FIRST PHONE STYLESHEET
+   ========================================================================== */
+
 :root {
-  --bg: #fdf8f5;
-  --card: #ffffff;
-  --border: #eadcd5;
-  --ink: #3b2f2f;
-  --muted: #7c6a6a;
-  --rose: #c9646b;
-  --rose-dark: #a94c53;
-  --rose-soft: #fae8e9;
-  --sage: #5c7c68;
-  --sage-soft: #e6efe9;
-  --shadow: 0 4px 16px rgba(59, 47, 47, 0.06);
+  --bg-page: #fdf8f5;
+  --bg-card: #ffffff;
+  --bg-soft: #f5ebe4;
+  --border-color: #e6d5c9;
+  --border: #e6d5c9;
+  --text-main: #2d2420;
+  --text-muted: #786860;
+  --muted: #786860;
+  --accent-primary: #c86d51; /* Warm Terracotta */
+  --accent-primary-dark: #a9553b;
+  --rose-dark: #a9553b;
+  --accent-secondary: #5c7a6b; /* Sage Green */
+  --sage: #5c7a6b;
+  --accent-danger: #c94a4a;
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --shadow-soft: 0 4px 14px rgba(45, 36, 32, 0.06);
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 1. Global Reset & Mobile Touch Optimization */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: var(--bg);
-  color: var(--ink);
   margin: 0 auto;
-  padding: 1rem 1rem 4rem;
-  max-width: 680px;
+  padding: env(safe-area-inset-top, 1rem) 0.9rem calc(env(safe-area-inset-bottom, 1rem) + 4.5rem);
+  max-width: 560px;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
 }
 
-header { text-align: center; padding: 0.75rem 0 1.25rem; }
-header h1 { margin: 0; font-size: 1.75rem; color: var(--rose-dark); letter-spacing: -0.02em; }
-header p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+/* 2. Header */
+header,
+.app-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding-top: 0.5rem;
+  text-align: center;
+}
 
-.tabs {
+header h1,
+.app-header h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--rose-dark);
+}
+
+header p,
+.subtitle {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+/* 3. Thumb-Friendly Navigation Tabs */
+nav,
+.tab-bar,
+.nav-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  background: #f3e8e2;
-  padding: 0.35rem;
-  border-radius: 12px;
-  margin-bottom: 1.25rem;
+  gap: 0.45rem;
+  margin-bottom: 1.1rem;
+  position: sticky;
+  top: 0.4rem;
+  z-index: 20;
+  background: var(--bg-page);
+  padding: 0.35rem 0;
 }
 
-.tab-btn {
-  background: transparent;
-  border: none;
-  padding: 0.65rem 0.5rem;
-  border-radius: 9px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--muted);
+nav button,
+.tab-btn,
+.nav-tab {
+  min-height: 46px;
+  padding: 0.5rem 0.35rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  border-radius: var(--radius-btn);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  touch-action: manipulation;
   cursor: pointer;
 }
 
-.tab-btn.active {
-  background: var(--card);
-  color: var(--rose-dark);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+nav button.active,
+.tab-btn.active,
+.nav-tab.active {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
+  box-shadow: 0 2px 8px rgba(200, 109, 81, 0.3);
 }
 
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 1.25rem;
-  margin-bottom: 1.25rem;
-  box-shadow: var(--shadow);
+/* 4. Cards & Sections */
+section,
+.card,
+.panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  padding: 1.1rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-soft);
 }
 
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
-.full { grid-column: span 2; }
-
-input, select {
-  width: 100%;
-  padding: 0.7rem 0.85rem;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: #fffcfa;
-  color: var(--ink);
-  font-size: 0.95rem;
-  font-family: inherit;
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 
-.btn-primary {
-  background: var(--rose);
-  color: #fff;
-  border: none;
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-.project-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.75rem; }
-.pill { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 999px; background: var(--sage-soft); color: var(--sage); }
-.pill-rose { background: var(--rose-soft); color: var(--rose-dark); }
+/* 5. Forms & Inputs (16px prevents iOS Safari auto-zoom) */
+form,
+.form-grid,
+.grid-form,
+.inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
 
-.counter-zone { display: grid; grid-template-columns: 1.4fr 1fr; gap: 0.75rem; margin: 1rem 0; }
-.big-tap-box { background: var(--rose-soft); border: 2px solid #efc5c8; border-radius: 14px; padding: 0.85rem; text-align: center; user-select: none; }
-.repeat-tap-box { background: var(--sage-soft); border: 2px solid #c5dacd; border-radius: 14px; padding: 0.85rem; text-align: center; user-select: none; }
-
-.count-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-.count-num { font-size: 2.5rem; font-weight: 800; line-height: 1.1; margin: 0.25rem 0 0.5rem; color: var(--ink); }
-
-.tap-controls { display: flex; gap: 0.4rem; justify-content: center; }
-.tap-plus { flex: 2; background: var(--rose); color: white; border: none; border-radius: 10px; padding: 0.75rem; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
-.tap-plus-sage { background: var(--sage); }
-.tap-minus { flex: 1; background: #ffffff; color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; font-size: 1rem; font-weight: 700; cursor: pointer; }
-
-.progress-track { width: 100%; height: 8px; background: #f1e4de; border-radius: 999px; overflow: hidden; margin-top: 0.5rem; }
-.progress-fill { height: 100%; background: var(--sage); transition: width 0.2s ease; }
-
-.note-bar { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
-.yarn-item { display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 0; border-bottom: 1px solid var(--border); }
-.yarn-item:last-child { border-bottom: none; }
-
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-th, td { text-align: left; padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--border); }
-th { color: var(--rose-dark); }
-
-.toast {
-  position: fixed;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ink);
-  color: #fff;
-  padding: 0.6rem 1.1rem;
-  border-radius: 999px;
+label {
   font-size: 0.85rem;
-  display: none;
-  z-index: 100;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 0.85rem;
+  font-size: 16px !important;
+  font-family: inherit;
+  color: var(--text-main);
+  background: var(--bg-soft);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-btn);
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent-primary);
+  background: #ffffff;
+}
+
+/* 6. Buttons & Oversized Crochet Row Counters */
+button {
+  min-height: 48px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: inherit;
+  border-radius: var(--radius-btn);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-soft);
+  color: var(--text-main);
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+  transition: transform 0.08s ease, background-color 0.15s ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button[type="submit"],
+.btn-primary {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
+}
+
+.btn-secondary {
+  background: var(--accent-secondary);
+  color: #ffffff;
+  border-color: var(--accent-secondary);
+}
+
+.btn-danger,
+.delete-btn,
+.remove-btn {
+  background: transparent;
+  color: var(--accent-danger);
+  border-color: var(--accent-danger);
+}
+
+/* 7. Project Cards & Side-by-Side Row / Repeat Tap Zones */
+.project-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-main);
+}
+
+.pill-rose {
+  background: #f6e2db;
+  color: var(--rose-dark);
+}
+
+.counter-zone {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin: 0.85rem 0;
+}
+
+.big-tap-box,
+.repeat-tap-box {
+  background: var(--bg-soft);
+  border: 1.5px solid var(--border-color);
+  border-radius: 14px;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.count-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.count-num {
+  font-size: 2.35rem;
+  font-weight: 800;
+  color: var(--accent-primary);
+  margin: 0.25rem 0 0.55rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.repeat-tap-box .count-num {
+  color: var(--sage);
+}
+
+.tap-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 0.4rem;
+}
+
+.tap-plus {
+  min-height: 54px;
+  background: var(--accent-primary);
+  color: #ffffff;
+  border: none;
+  font-size: 1.05rem;
+}
+
+.tap-plus-sage {
+  background: var(--sage);
+}
+
+.tap-minus {
+  min-height: 54px;
+  background: #ffffff;
+  color: var(--text-main);
+  padding: 0.5rem;
+}
+
+.note-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+  align-items: center;
+}
+
+/* Progress Bar */
+.progress-track,
+progress {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+  border: none;
+  margin-top: 0.35rem;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent-secondary);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+/* 8. Yarn Stash Inventory */
+.yarn-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.yarn-item:last-child {
+  border-bottom: none;
+}
+
+/* 9. Clean Mobile Tables for US/UK Stitch Guide */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-top: 0.5rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+th {
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg-soft);
+}
+
+/* 10. Visibility & Modal Lock (Must stay at bottom) */
+.hidden,
+#pro-modal.hidden {
+  display: none !important;
 }
 
